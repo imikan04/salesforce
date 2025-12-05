@@ -1,0 +1,400 @@
+
+
+
+/*
+
+BEGIN XSF MFE UserInput and Prompts V3 layout
+
+*/
+
+class AfV3UserInputAndPrompts extends HTMLElement {
+    constructor() {
+        super();
+        this.isSubmitEnabled = false;
+        this.PAGE_BUILDER_MIAW_UI = null;
+    }
+
+    connectedCallback() {
+        this.attachShadow({ mode: "open" });
+
+        // Set up styles first
+        this.setupStyles();
+
+        // Small delay before adding HTML content
+        // to prevent SVG flicker
+        // (this is a bug related to the core MFE but only
+        // shows up when UserInput is not within the rest of the component)
+        setTimeout(() => {
+            this.setupHtml();
+            this.personalizePlaceholder();
+            this.setupEventListeners();
+            this.updateSubmitButton();
+             // 2) Kick off slide-down on desktop only
+            const blade = document.getElementById("embedded-v3");
+
+            const isDesktop = window.innerWidth >= 1439; 
+            
+            if (blade && isDesktop) {
+                // Only add first-load if animation hasn't completed yet
+                if (!blade.classList.contains("animation-complete")) {
+                    blade.classList.add("first-load");
+
+                    blade.addEventListener(
+                        "animationend",
+                        ev => {
+                            if (ev.animationName === "slideDown") {
+                                blade.classList.remove("first-load");
+                                blade.classList.add("animation-complete");
+                            }
+                        },
+                        { once: true }
+                    );
+                }
+            }
+        }, 20);
+
+        const domReady = (fn) => {
+            if (window.document.readyState !== "loading") {
+                fn();
+            } else {
+                window.document.addEventListener("DOMContentLoaded", fn);
+            }
+        };
+
+        // on DOM ready, get handle to the AF MFE,
+        // will be used to send messages
+        domReady(() => {
+            this.PAGE_BUILDER_MIAW_UI = document.querySelector("page-builder-miaw-ui");
+        });
+
+        // Handle resize from tablet to desktop - make visible without animation
+        window.addEventListener("resize", () => {
+            const blade = document.getElementById("embedded-v3");
+            const isDesktop = window.innerWidth >= 1440;
+            
+            if (blade && isDesktop && !blade.classList.contains("animation-complete")) {
+                // Add class to make it visible without animation
+                blade.classList.add("resize-visible");
+            }
+        });
+
+    }
+
+    setupStyles() {
+        // Add stylesheet
+        const linkEl = document.createElement("link");
+        linkEl.rel = "stylesheet";
+        linkEl.href = `https://a.sfdcstatic.com/digital/@sfdc-www-emu/page-builder-miaw-ui/test/v3/page-builder-miaw-ui.css`;
+        this.shadowRoot.appendChild(linkEl);
+
+        // Add custom styles / overrides
+        const styleEl = document.createElement("style");
+        styleEl.textContent = `
+            .container {
+              max-width: 100% !important;
+              width: 100% !important;
+            }
+
+            fieldset.user-input-fieldset {
+              background: none;
+              box-shadow: none;
+            }
+          `;
+        this.shadowRoot.appendChild(styleEl);
+    }
+
+    setupHtml() {
+        // Create and append template
+        // this is standard UserInput / TextArea / Prompts markup with a couple
+        // of utility classes remove to allow smooth width resizing across breakpoints
+        const template = document.createElement("template");
+        template.innerHTML = `
+            <div class="container">
+              <form data-testid="user-input" class="user-input wes:relative wes:pointer-events-auto animation" role="region" aria-label="Message Area" aria-hidden="false" style="opacity: 1; transform: none;">
+                  <fieldset class="user-input-fieldset wes:flex wes:flex-col wes:p-4 wes:@-xl:mx-0 wes:@-xl:rounded-t-xl wes:shadow-[0px_-4px_8px_0px_#0000001f] wes:transition-colors" style="
+                    width: 100%;
+                    ">
+                    <div class="wes:flex-1 wes:align-bottom">
+                        <div class="grow-wrap wes:grid wes:after:whitespace-pre-wrap wes:after:invisible wes:relative" data-replicated-value="" aria-disabled="false">
+                          <div aria-disabled="true" class="agent-input-icon wes:transition-opacity wes:absolute wes:flex wes:items-center wes:bg-white wes:rounded-full wes:p-1 wes:bottom-2 wes:left-3">
+                              <i role="img" aria-label="agentforce" class="wes-icon icon--size-medium" style="color: var(--wes-color-agent-avatar); font-size: 24px;">
+                                <svg width="24" height="24" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M19.3786 16.9969H19.3909C18.8863 17.04 18.437 17.1262 18.0493 17.2492C18.0493 17.2492 17.4832 17.4277 16.6155 17.5508C16.4124 17.5816 16.154 17.5816 16.0124 17.5816H15.9078C15.7663 17.5816 15.5017 17.5692 15.3047 17.5385C14.437 17.3969 13.877 17.2 13.877 17.2C13.4893 17.0769 13.0401 16.9846 12.5355 16.9292C9.77243 16.6462 8.57858 17.6985 8.51089 17.8954C8.4432 18.0923 8.74473 20.6523 8.96627 21.0585C9.18166 21.4585 9.51396 21.6923 9.8155 21.8216C10.1232 21.9508 12.6524 22.2031 13.4955 22.0862C14.3386 21.9692 14.4678 21.6862 14.6955 21.2554C14.8555 20.9477 15.2678 19.5569 15.4955 18.7385C15.5509 18.5785 15.557 18.2585 15.9447 18.2339C16.3324 18.2646 16.3386 18.5908 16.3878 18.7508C16.6093 19.5692 16.997 20.9723 17.1509 21.28C17.3663 21.7169 17.4955 22 18.3386 22.1354C19.1755 22.2646 21.7109 22.0616 22.0186 21.9385C22.3263 21.8154 22.6586 21.5877 22.8801 21.1877C23.1017 20.7877 23.4463 18.2339 23.3847 18.0369C23.3232 17.8339 22.1478 16.7631 19.3786 16.9969Z"></path>
+                                    <path d="M28.0124 8.95386H28.0186C27.2494 7.9754 26.3386 7.10771 25.3294 6.36309C26.3755 6.17848 27.1694 5.26771 27.1694 4.17232C27.1694 2.94155 26.1724 1.93848 24.9355 1.93848C23.6986 1.93848 22.7017 2.9354 22.7017 4.17232C22.7017 4.41848 22.7509 4.65232 22.8247 4.87386C21.237 4.12309 19.5017 3.63078 17.6863 3.44002C14.6463 3.12002 11.7109 3.66155 9.18166 4.8554C9.24935 4.64001 9.29858 4.41232 9.29858 4.17232C9.29858 2.94155 8.30166 1.93848 7.06473 1.93848C5.82781 1.93848 4.83089 2.9354 4.83089 4.17232C4.83089 5.26771 5.61858 6.17232 6.65243 6.36309C3.78473 8.48001 1.78473 11.5631 1.32935 15.1385C0.904735 18.4431 1.84627 21.7539 3.98781 24.4616C6.41243 27.5262 10.1786 29.5385 14.314 29.9754C14.8924 30.0369 15.4647 30.0677 16.0309 30.0677C23.4094 30.0677 29.797 25.0585 30.6709 18.2769C31.0955 14.9723 30.154 11.6616 28.0124 8.95386ZM16.0124 26.2523H16.0063C10.4555 26.2462 5.93858 22.5416 5.93858 17.9877C5.93858 16.6154 6.35704 15.2985 7.11397 14.1292C7.18166 14.5477 7.30473 14.9108 7.44012 15.1816C7.62473 15.5508 7.99397 15.7662 8.38166 15.7662C8.5355 15.7662 8.6955 15.7354 8.8432 15.6616C9.36627 15.4092 9.58166 14.7816 9.34166 14.2585C9.21243 13.9816 8.88012 13.0646 9.68627 12.3631C10.4678 13.0708 11.5878 13.9016 12.8493 14.3077C15.2001 15.0523 16.9786 14.6154 17.0524 14.5969C17.4093 14.5046 17.6863 14.24 17.797 13.8892C17.9078 13.5385 17.8278 13.1569 17.5878 12.8862C16.4001 11.52 15.834 10.5231 15.5878 9.92002C20.4001 10.5723 21.3232 14.4062 21.3601 14.5785C21.4647 15.0708 21.9017 15.4092 22.3878 15.4092C22.4617 15.4092 22.5294 15.4031 22.6032 15.3846C23.1755 15.2677 23.5386 14.7077 23.4217 14.1354C23.274 13.4216 22.8863 12.4554 22.197 11.4892C24.554 13.0031 26.0801 15.3539 26.0801 17.9939C26.0801 22.5477 21.5632 26.2523 16.0124 26.2523Z"></path>
+                                </svg>
+                              </i>
+                          </div>
+                          <textarea class="wes:resize-none wes:overflow-hidden wes:text-ellipsis wes:focus:outline-hidden" data-testid="user-input-textarea" rows="1" name="userMessage" placeholder="" aria-labelledby="message-submit" aria-hidden="false" tabindex="0"></textarea>
+                          <label for="user-input-textarea" class="wes:absolute wes:right-0 wes:bottom-0">
+                              <button class="wes:rounded-full wes:flex wes:items-center wes:justify-center wes:disabled:cursor-not-allowed wes:text-primary wes:bg-transparent wes:hover:text-secondary wes:hover:bg-af-icon-hover wes:disabled:text-gray-80 wes:disabled:bg-transparent wes:disabled:hover:bg-transparent wes:h-8 wes:w-8" disabled="" tabindex="-1" id="message-submit" data-testid="submit" type="submit" aria-label="Message Agentforce">
+                                <i role="img" class="wes-icon icon--size-medium">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" fill="#fff">
+                                      <path d="m21 445 44-163h186c5 0 10-5 10-10v-20c0-5-5-10-10-10H65L22 82l-2-8c0-7 7-14 15-13l5 1 450 185c6 2 10 8 10 14s-4 11-9 13L40 464l-6 1c-8-1-14-7-14-15z"></path>
+                                    </svg>
+                                </i>
+                              </button>
+                              <div>
+                                <div class="wes:p-4 wes:hidden" data-testid="afConnectingIndicator">
+                                </div>
+                                <div aria-live="assertive" class="wes:absolute wes:w-[1px] wes:h-[1px] wes:p-0 wes:m-[-1px] wes:overflow-hidden wes:whitespace-nowrap wes:border-0"></div>
+                              </div>
+                          </label>
+                        </div>
+                    </div>
+                    <div data-testid="prompts" class="wes:text-white wes:pb-3 __wes:md:max-lg:hidden__ wes:lg:w-[808px] wes:lg:whitespace-nowrap wes:lg:overflow-x-auto wes:lg:overflow-y-hidden" aria-hidden="false" style="padding: 0px 0px 12px; opacity: 1; height: 54px;">
+                        <div class="button-container">
+                          <div><button title="Connect me with a sales rep" class="wes-button button--variant-secondary button--size-default wes:text-body3 wes:border wes:inline wes:px-4 wes:py-2 wes:mt-4 wes:mr-2 wes:bg-transparent wes:text-af-bar-prompt wes:border-af-bar-prompt wes:hover:bg-af-bar-prompt-hover-background wes:hover:text-af-bar-prompt-hover wes:max-w-[300px] wes:whitespace-nowrap wes:overflow-hidden wes:text-ellipsis" type="button">Connect me with a sales rep</button></div>
+                          <div><button title="Show me an Agentforce demo" class="wes-button button--variant-secondary button--size-default wes:text-body3 wes:border wes:inline wes:px-4 wes:py-2 wes:mt-4 wes:mr-2 wes:bg-transparent wes:text-af-bar-prompt wes:border-af-bar-prompt wes:hover:bg-af-bar-prompt-hover-background wes:hover:text-af-bar-prompt-hover wes:max-w-[300px] wes:whitespace-nowrap wes:overflow-hidden wes:text-ellipsis" type="button">Show me an Agentforce demo</button></div>
+                          <div><button title="How can Salesforce help my business" class="wes-button button--variant-secondary button--size-default wes:text-body3 wes:border wes:inline wes:px-4 wes:py-2 wes:mt-4 wes:mr-2 wes:bg-transparent wes:text-af-bar-prompt wes:border-af-bar-prompt wes:hover:bg-af-bar-prompt-hover-background wes:hover:text-af-bar-prompt-hover wes:max-w-[300px] wes:whitespace-nowrap wes:overflow-hidden wes:text-ellipsis" type="button">How can Salesforce help my business</button></div>
+                        </div>
+                    </div>
+                  </fieldset>
+              </form>
+            </div>
+          `;
+
+        this.shadowRoot.appendChild(template.content.cloneNode(true));
+        // Cache DOM elements for later use
+        this.textarea = this.shadowRoot.querySelector("textarea");
+        this.submitButton = this.shadowRoot.querySelector(
+            '[data-testid="submit"]'
+        );
+        this.form = this.shadowRoot.querySelector("form");
+    }
+
+    setupEventListeners() {
+        // Form submit event (handles button click submission)
+        this.form.addEventListener("submit", this.handleSubmit);
+
+        this.textarea.addEventListener("focus", this.handleTrackChatView);
+
+        // Textarea input event to update submit button state
+        this.textarea.addEventListener("input", this.updateSubmitButton);
+
+        // Add keydown event listener for Enter key in textarea
+        this.textarea.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                // default is go to new line
+                event.preventDefault();
+
+                if (!this.submitButton.disabled) {
+                    // textarea doesn't automatically submit form on Enter
+                    this.handleSubmit(event);
+                }
+            }
+        });
+
+        // Add click handlers to prompts buttons
+        const promptButtons = this.shadowRoot.querySelectorAll(
+            ".button-container button"
+        );
+        promptButtons.forEach((button, index) => {
+            button.addEventListener("click", (event) => {
+                // Get the button's text content or title attribute
+                const buttonText =
+                    button.textContent || button.getAttribute("title");
+
+                // Set the textarea value to the button text
+                this.textarea.value = buttonText;
+
+                // Update the submit button state
+                this.updateSubmitButton();
+
+                // handle chatView
+                this.handleTrackChatView();
+
+                // handle prompts click
+                this.handleTrackPromptsClick(buttonText, index);
+
+                // Submit the form
+                this.handleSubmit(event);
+            });
+        });
+    }
+
+    dispatchTrackingCustomEvent(trackingObject) {
+        if (!trackingObject) {
+            return;
+        }
+
+        const customEventObj = new CustomEvent("www_track", {
+            bubbles: true,
+            composed: true,
+            detail: trackingObject,
+        });
+        window.document.dispatchEvent(customEventObj);
+    };
+
+    hasTrackedChatView = false;
+    handleTrackChatView = () => {
+        if (this.hasTrackedChatView) {
+            return;
+        }
+        const tracking = {
+            event: "custEv_chatView",
+            nameCaptureCampaignId: window.sfdcBase?.chat?.nameCaptureCampaignId || "7013y000002a4vTAAQ",
+            formJoinIDUnique: "",
+        };
+        this.dispatchTrackingCustomEvent(tracking);
+        this.hasTrackedChatView = true;
+    }
+
+    handleTrackPromptsClick = (prompt, index = 0) => {
+        if (!prompt) {
+          return;
+        }
+        const tracking = {
+          event: "custEv_contentClick",
+          blade: {
+            id: "",
+            name: "afx/cannedprompt",
+            position: "",
+            source: "agentforce",
+            variant: "",
+            state: "",
+            type: "blade",
+            module: {
+              id: "",
+              name: prompt,
+              type: "canned prompt",
+              position: index + 1,
+              link: {
+                url: "",
+                text: prompt,
+                type: "text",
+                internalDriver: "afx",
+                elementType: "button",
+              },
+            },
+          },
+        };
+        this.dispatchTrackingCustomEvent(tracking);
+      }
+
+    handleSubmit = (event) => {
+        event.preventDefault();
+        const message = this.textarea.value.trim();
+        if (message) {
+            try {
+                if (
+                    this.PAGE_BUILDER_MIAW_UI &&
+                    typeof this.PAGE_BUILDER_MIAW_UI.sendTextMessage === "function"
+                ) {
+                    // PAGE_BUILDER_MIAW_UI was hidden on page load, show it now
+                    this.PAGE_BUILDER_MIAW_UI.style.display = "block";
+                    this.PAGE_BUILDER_MIAW_UI.sendTextMessage(message);
+                }
+
+                // Clear the textarea
+                this.textarea.value = "";
+
+                // Update submit button state
+                this.updateSubmitButton();
+
+                // remove the open blade that contains the AfV3UserInputAndPrompts MFE
+                const openBladeContainer = document.querySelector("#embedded-v3");
+                if (openBladeContainer) {
+                  // 1) add the CSS class that drives the slide-up/fade-out
+                  openBladeContainer.classList.add("closing");
+                
+                  // 2) wait until the slide-up is done before removing
+                  openBladeContainer.addEventListener(
+                    "animationend",
+                    () => {
+                      openBladeContainer.remove();
+                    },
+                    { once: true }
+                  );
+                }
+            } catch (error) {
+                console.log("Error sending message:", error);
+            }
+        }
+    }
+
+    updateSubmitButton = () => {
+        if (this.textarea.value.trim()) {
+            this.submitButton.disabled = false;
+            this.submitButton.tabIndex = 0;
+        } else {
+            this.submitButton.disabled = true;
+            this.submitButton.tabIndex = -1;
+        }
+    }
+
+    async loadExternalModule(url, context) {
+        try {
+            return (await import(url));
+        } catch (err) {
+            console.log(`Error loading ${context} module`, err);
+            return null;
+        }
+    };
+
+    importGdprModule = () => this.loadExternalModule("https://a.sfdcstatic.com/digital/one-trust/ext/v1-stable/gdpr.js", "GDPR");
+    importTbidModule = () => this.loadExternalModule("https://www.salesforce.com/c/public/redirect/auth.js", "TBID");
+
+    isGdprFunctionalActive = async (gdprModule) => {
+        if (!gdprModule) return false;
+        if (
+            typeof gdprModule === "object" &&
+            gdprModule.onGdprReady &&
+            gdprModule.isActiveGroup &&
+            gdprModule.OT_FUNCTIONAL
+        ) {
+            await gdprModule.onGdprReady;
+            return gdprModule.isActiveGroup(gdprModule.OT_FUNCTIONAL);
+        }
+        return false;
+    };
+
+    tryGetUserFirstName = async () => {
+        try {
+            const tbidModule = await this.importTbidModule();
+            if (!tbidModule?.default) {
+                return;
+            }
+            const authenticated = await tbidModule.default.isUserAuthenticated();
+            if (!authenticated) {
+                return;
+            }
+            const userInfo = await tbidModule.default.getUserInfo();
+            return userInfo?.given_name || "";
+        } catch (err) {
+            console.log("Error getting first name");
+        }
+    }
+
+    async personalizePlaceholder() {
+        const placeholder = "Ask me about products, features, and pricing, or connect to a sales rep.";
+        const gdprModule = await this.importGdprModule();
+        const hasConsent = await this.isGdprFunctionalActive(gdprModule);
+        let personalizedPlaceholder = "";
+        if (hasConsent) {
+            const firstName = await this.tryGetUserFirstName();
+            if (firstName) {
+                personalizedPlaceholder = `Hi ${firstName}, ask me about products, features, and pricing, or connect to a sales rep.`
+            }
+        }
+        if (this.textarea) {
+            this.textarea.placeholder = personalizedPlaceholder || placeholder;
+        }
+    }
+
+    // Clean up event listeners when component is removed
+    disconnectedCallback() {
+        this.form.removeEventListener("submit", this.handleSubmit);
+        this.textarea.removeEventListener("input", this.updateSubmitButton);
+        this.textarea.removeEventListener("focus", this.handleTrackChatView);
+    }
+}
+
+customElements.define("af-v3-userinput-and-prompts", AfV3UserInputAndPrompts);
+
+
+
+/*
+
+END XSF MFE UserInput and Prompts V3 layout
+
+*/

@@ -1,0 +1,75 @@
+ body {
+    margin: 0;
+    padding: 0;
+    background-color: rgb(164, 255, 225);
+} 
+/* nav { 
+    background-color: white;
+    height: 80px;
+    padding: 15px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 20;
+} */
+ ul {
+    list-style-type: none;
+    margin: 0;
+    padding: 25px;
+    background-color: white;
+    position: fixed;
+    top: 0;
+    width: 100%;
+ }
+ li {
+    display: inline;
+ }
+ li a {
+    color: navy;
+    text-align: center;
+    padding: 25px;
+    text-decoration: none;
+ }
+ li a:hover {
+    color: cornflowerblue;
+ }
+/* nav a {
+    text-decoration: none;
+    color: darkblue;
+    margin: 20px;
+    padding: 30px;
+} */
+.div1 {
+    background-color: white;
+    width: 30%;
+    margin: auto;
+    box-sizing: border-box;
+}
+.box1 {
+   padding: 10px;
+
+}
+.text {
+   text-align: left;
+}
+ .contact_txt {
+    margin-top: 100px;
+    padding: 30px;
+    font-weight: bolder;
+    font-size: xx-large;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: midnightblue;
+    text-align: center;
+ }
+
+ /* small triangle */
+ .triangle{
+   width: 0;
+   height: 0;
+   /* background-color: red; */
+   border-left: 20px solid transparent;
+   border-right: 20px solid transparent;
+   border-bottom: 20px solid white;
+   /* transform: ; */
+}
